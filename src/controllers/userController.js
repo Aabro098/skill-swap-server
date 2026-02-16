@@ -1,3 +1,6 @@
+const User = require("../models/User");
+
+
 // Fetch friends of authenticated user (from token)
 exports.getMyFriends = async (req, res) => {
   try {
@@ -24,12 +27,39 @@ exports.getMe = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-const User = require("../models/User");
+
+// Edit user profile
+exports.editProfile = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const updateFields = {};
+    const allowedFields = [
+      'profileurl', 'skills', 'requestedSkills', 'isPremiumUser' , 'description'
+    ];
+    allowedFields.forEach(field => {
+      if (req.body[field] !== undefined) {
+        updateFields[field] = req.body[field];
+      }
+    });
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { $set: updateFields },
+      { new: true }
+    );
+    if (!updatedUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    res.status(200).json(updatedUser);
+  } catch (error) {
+    console.error('Error editing profile:', error.message);
+    res.status(500).json({ message: error.message });
+  }
+};
 
 // Create a new user
 exports.createUser = async (req, res) => {
   try {
-    const { name, email, description, profileurl, skills, friends, isPremiumUser } = req.body;
+    const { name, email, description, profileurl, skills, requestedSkills , friends, isPremiumUser } = req.body;
 
     if (!name || !email) {
       return res.status(401).json({ message: "Name and email are required" });
@@ -38,7 +68,8 @@ exports.createUser = async (req, res) => {
     // Determine if profile is complete
     const isProfileComplete =
       description && description.trim() !== "" &&
-      Array.isArray(skills) && skills.length > 0;
+      Array.isArray(skills) && skills.length > 0 &&
+      Array.isArray(requestedSkills) && requestedSkills.length > 0;
 
     const user = await User.create({
       name,
@@ -46,6 +77,7 @@ exports.createUser = async (req, res) => {
       description: description || "",
       profileurl: profileurl,
       skills: skills || [],
+      requestedSkills: requestedSkills || [],
       friends: friends || [],
       isProfileComplete,
       isPremiumUser: isPremiumUser || false
@@ -78,16 +110,18 @@ exports.getUser = async (req, res) => {
 exports.completeUserProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { description, skills } = req.body;
+    const { description, skills, requestedSkills } = req.body;
 
     // Validate required fields
     if (
       !description ||
       !Array.isArray(skills) ||
-      skills.length === 0
+      skills.length === 0 ||
+      !Array.isArray(requestedSkills) ||
+      requestedSkills.length === 0
     ) {
       return res.status(400).json({
-        message: "Description and at least one skill are required"
+        message: "Description, skills, and requested skills are all required"
       });
     }
 
@@ -101,6 +135,7 @@ exports.completeUserProfile = async (req, res) => {
     user.description = description;
     user.skills = skills;
     user.isProfileComplete = true;
+    user.requestedSkills = requestedSkills;
 
     await user.save();
 
@@ -114,3 +149,23 @@ exports.completeUserProfile = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
+
+
+// Edit profile example (for frontend):
+// const response = await fetch('/api/user/profile', {
+//   method: 'PATCH',
+//   headers: {
+//     'Content-Type': 'application/json',
+//     'Authorization': 'Bearer ' + yourJwtToken, // Replace with actual token
+//   },
+//   body: JSON.stringify({
+//     name: 'New Name',
+//     description: 'Updated description',
+//     skills: ['python', 'data analysis'],
+//     requestedSkills: ['machine learning'],
+//     // ...other fields you want to update
+//   }),
+// });
+
+// const data = await response.json();
+// console.log(data); // Updated user object

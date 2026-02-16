@@ -20,11 +20,13 @@ const userSchema = new mongoose.Schema({
   description: { type: String, required: false },
   profileurl: { type: String, required: false },
   skills: { type: [String], required: false },
+  requestedSkills: { type: [String], required: false }, // Skills user wants to learn
   friends: { type: [friendSchema], default: [] },
   friendRequests: { type: [friendRequestSchema], default: [] },
   email: { type: String, required: true, unique: true },
   isProfileComplete: { type: Boolean, default: false },
-  isPremiumUser: { type: Boolean, default: false }
+  isPremiumUser: { type: Boolean, default: false },
+  logs: { type: [String], default: [], maxlength: 1000000 } // Large logs storage
 }, { timestamps: true });
 
 module.exports = mongoose.model("User", userSchema);

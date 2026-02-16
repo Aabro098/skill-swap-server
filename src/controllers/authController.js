@@ -24,6 +24,7 @@ exports.authenticateUser = async (req, res) => {
         description: "",
         profileurl: profileurl || "",
         skills: [],
+        requestedSkills : [],
         isProfileComplete: false
       });
       return res.status(400).json({
