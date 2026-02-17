@@ -44,6 +44,8 @@ io.on('connection', (socket) => {
       io.to(recipientSocketId).emit('receive_message', {
         _id: message._id,
         sender: socket.user.id,
+        senderName: socket.user.name,
+        senderProfileUrl: socket.user.profileurl,
         receiver: toUserId,
         content,
         timestamp: message.timestamp,
@@ -54,6 +56,8 @@ io.on('connection', (socket) => {
     socket.emit('message_sent', {
       _id: message._id,
       sender: socket.user.id,
+      senderName: socket.user.name,
+      senderProfileUrl: socket.user.profileurl,
       receiver: toUserId,
       content,
       timestamp: message.timestamp,

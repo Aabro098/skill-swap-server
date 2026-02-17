@@ -7,7 +7,7 @@ exports.sendFriendRequest = async (req, res) => {
     const fromUserId = req.user.id;
 
     if (!toUserId) {
-      return res.status(400).json({ message: "toUserId is required" });
+      return res.status(400).json({ message: "User not found" });
     }
 
     if (fromUserId === toUserId) {
@@ -57,8 +57,6 @@ exports.viewSentFriendRequests = async (req, res) => {
               email: user.email,
               profileurl: user.profileurl,
               description : user.description,
-              skills : user.skills,
-              isPremiumUser : user.isPremiumUser,
           });
         }
       });
@@ -94,7 +92,6 @@ exports.viewFriendRequests = async (req, res) => {
           profileurl: from.profileurl,
           description: from.description,
           skills: from.skills,
-          isPremiumUser: from.isPremiumUser,
         };
       });
 
@@ -105,49 +102,46 @@ exports.viewFriendRequests = async (req, res) => {
   }
 };
 
-// 3️⃣ Respond to friend request (accept/reject)
+// 3️⃣ Accept friend request (simple version)
 exports.respondToFriendRequest = async (req, res) => {
   try {
-    const fromUserId = req.user.id; // The user responding to the request
-    const { userId, action } = req.body; // userId = the user who sent the request, action = "accepted" | "rejected"
+    const toUserId = req.user.id; // The user accepting the request
+    const { userId } = req.body; // userId = the user who sent the request
 
-    if (!userId || !["accepted", "rejected"].includes(action)) {
+    if (!userId) {
       return res.status(400).json({ message: "Invalid input" });
     }
 
-    const toUser = await User.findById(fromUserId); // The user who received the request (now responding)
-    const fromUser = await User.findById(userId); // The user who sent the request
-
+    const toUser = await User.findById(toUserId);
+    const fromUser = await User.findById(userId);
     if (!toUser || !fromUser) return res.status(404).json({ message: "User not found" });
 
     // Find friend request in toUser's friendRequests
     const requestIndex = toUser.friendRequests.findIndex(req => req.from.toString() === userId);
     if (requestIndex === -1) return res.status(404).json({ message: "Friend request not found" });
 
-    toUser.friendRequests[requestIndex].status = action;
+    // Remove the friend request
+    toUser.friendRequests.splice(requestIndex, 1);
 
-    if (action === "accepted") {
-      // Add to each other's friends list
-      toUser.friends.push({
-        id: fromUser._id,
-        name: fromUser.name,
-        profile: fromUser.profileurl,
-        email: fromUser.email
-      });
-      fromUser.friends.push({
-        id: toUser._id,
-        name: toUser.name,
-        profile: toUser.profileurl,
-        email: toUser.email
-      });
-      await fromUser.save();
-    }
-
+    // Add to each other's friends list
+    toUser.friends.push({
+      id: fromUser._id,
+      name: fromUser.name,
+      profile: fromUser.profileurl,
+      email: fromUser.email
+    });
+    fromUser.friends.push({
+      id: toUser._id,
+      name: toUser.name,
+      profile: toUser.profileurl,
+      email: toUser.email
+    });
+    await fromUser.save();
     await toUser.save();
 
-    res.status(200).json({ message: `Friend request ${action}` });
+    res.status(200).json({ message: "Friend request accepted" });
   } catch (error) {
-    console.error("Respond friend request error:", error.message);
+    console.error("Accept friend request error:", error.message);
     res.status(500).json({ message: "Server error" });
   }
 };

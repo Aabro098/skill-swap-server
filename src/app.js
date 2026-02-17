@@ -23,7 +23,10 @@ app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/friends", require("./routes/friendRoutes"));
 
 // Chat routes
+
 app.use("/api/chat", require("./routes/chatRoutes"));
+// SkillBot query route
+app.use("/api/query", require("./routes/queryRoutes"));
 
 
 
