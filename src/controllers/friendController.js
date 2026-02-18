@@ -31,6 +31,15 @@ exports.sendFriendRequest = async (req, res) => {
     toUser.friendRequests.push({ from: fromUserId });
     await toUser.save();
 
+    // Add log entry when user sends the friend request
+    const fromUser = await User.findById(fromUserId);
+    const skillsText = toUser.skills && toUser.skills.length > 0 
+      ? toUser.skills.join(", ") 
+      : "no skills listed";
+    const logEntry = `Sent friend request to ${toUser.name} with skills: ${skillsText} - ${new Date().toISOString()}`;
+    fromUser.logs.push(logEntry);
+    await fromUser.save();
+
     res.status(200).json({ message: "Friend request sent successfully" });
   } catch (error) {
     console.error("Send friend request error:", error.message);
@@ -136,6 +145,14 @@ exports.respondToFriendRequest = async (req, res) => {
       profile: toUser.profileurl,
       email: toUser.email
     });
+
+    // Add log entry when user accepts the friend request
+    const skillsText = fromUser.skills && fromUser.skills.length > 0 
+      ? fromUser.skills.join(", ") 
+      : "no skills listed";
+    const logEntry = `Accepted ${fromUser.name} with skills: ${skillsText} - ${new Date().toISOString()}`;
+    toUser.logs.push(logEntry);
+
     await fromUser.save();
     await toUser.save();
 
