@@ -16,7 +16,7 @@ exports.getUsersByPredictedSkills = async (req, res) => {
       return res.status(400).json({ message: "User has no requested skills." });
     }
 
-    const predictApiUrl = "http://0.0.0.0:8000/recommend";
+    const predictApiUrl = "https://precrucial-tenley-osteopathically.ngrok-free.dev/recommend";
     const predictResponse = await axios.post(
       predictApiUrl,
       {

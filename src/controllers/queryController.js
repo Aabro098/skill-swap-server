@@ -8,7 +8,7 @@ exports.handleQuery = async (req, res) => {
     if (!query || typeof query !== 'string') {
       return res.status(400).json({ message: 'Query is required and must be a string.' });
     }
-    const apiUrl = 'http://0.0.0.0:8000/query';
+    const apiUrl = 'https://precrucial-tenley-osteopathically.ngrok-free.dev/query';
     const apiResponse = await axios.post(apiUrl, { query }, {
       headers: { 'Content-Type': 'application/json' }
     });
